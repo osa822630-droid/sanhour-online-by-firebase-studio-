@@ -1,7 +1,7 @@
 // lib/widgets/seasonal_overlay.dart
 // ✅ Fix #179: الزينة الموسمية تُعرض للجميع ماعدا الأدمن (لا تُشتِّت في لوحة الإدارة)
 // ✅ Fix #180: Image.network → Image.asset لضمان العمل بدون إنترنت + صور محددة مسبقاً
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
@@ -22,9 +22,9 @@ class SeasonalOverlay extends StatelessWidget {
     return Stack(
       children: [
         child,
-        if (season == 'ramadan') _buildRamadanTheme(),
-        if (season == 'eid_fitr') _buildEidFitrTheme(),
-        if (season == 'eid_adha') _buildEidAdhaTheme(),
+        if (season == 'ramadan') RepaintBoundary(child: _buildRamadanTheme()),
+        if (season == 'eid_fitr') RepaintBoundary(child: _buildEidFitrTheme()),
+        if (season == 'eid_adha') RepaintBoundary(child: _buildEidAdhaTheme()),
       ],
     );
   }

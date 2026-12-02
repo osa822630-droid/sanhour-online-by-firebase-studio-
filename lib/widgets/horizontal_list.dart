@@ -1,5 +1,6 @@
 // lib/widgets/horizontal_list.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 import '../providers/shops_provider.dart';
 import '../screens/detail_screen.dart';
@@ -7,8 +8,9 @@ import '../screens/shop_detail_screen.dart';
 import '../models/shop.dart';
 import '../models/product.dart';
 import '../models/offer.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'cached_image.dart';
-import 'motion/sanhour_motion_kit.dart';
+import 'tactile_button.dart';
 
 class HorizontalList extends StatelessWidget {
   final String title;
@@ -77,7 +79,10 @@ class HorizontalList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: items.length,
             scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-            itemBuilder: (context, i) => _HorizontalCard(item: items[i]),
+            itemBuilder: (context, i) => _HorizontalCard(item: items[i])
+                .animate(delay: Duration(milliseconds: (i.clamp(0, 10)) * 55))
+                .fadeIn(duration: 260.ms)
+                .slideX(begin: 0.06, end: 0, curve: Curves.easeOutCubic),
           ),
         ),
       ],
@@ -98,12 +103,12 @@ class _HorizontalCard extends StatelessWidget {
   }
 
   Widget _buildShopCard(BuildContext context, Shop shop) {
-    return ShiftCard(
+    return TactileButton(
       onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => ShopDetailScreen(shop: shop))),
       child: Container(
         width: 150,
-        margin: const EdgeInsetsDirectional.only(end: 10),
+        margin: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(14),
@@ -115,20 +120,20 @@ class _HorizontalCard extends StatelessWidget {
           ],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Hero(
-            tag: 'shop_hero_${shop.id}',
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-              child: SizedBox(
-                  height: 110,
-                  width: double.infinity,
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            child: SizedBox(
+                height: 110,
+                width: double.infinity,
+                child: Hero(
+                  tag: 'shop_hero_${shop.id}',
                   child: CachedImage(
                       imageUrl: shop.imageUrl,
                       width: 150,
                       height: 110,
                       fallbackIcon: Icons.storefront,
-                      fit: BoxFit.cover)),
-            ),
+                      fit: BoxFit.cover),
+                )),
           ),
           Padding(
             padding: const EdgeInsets.all(8),
@@ -159,7 +164,7 @@ class _HorizontalCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4)),
                     child: const Text('مميز',
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 9,
                             color: Colors.orange,
                             fontWeight: FontWeight.bold)),
                   ),
@@ -173,12 +178,12 @@ class _HorizontalCard extends StatelessWidget {
   }
 
   Widget _buildProductCard(BuildContext context, Product product) {
-    return ShiftCard(
+    return TactileButton(
       onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => DetailScreen(item: product))),
       child: Container(
         width: 140,
-        margin: const EdgeInsetsDirectional.only(end: 10),
+        margin: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(14),
@@ -196,12 +201,15 @@ class _HorizontalCard extends StatelessWidget {
               SizedBox(
                   height: 110,
                   width: double.infinity,
-                  child: CachedImage(
-                      imageUrl: product.displayImageUrl,
-                      width: 140,
-                      height: 110,
-                      fallbackIcon: Icons.shopping_bag_outlined,
-                      fit: BoxFit.cover)),
+                  child: Hero(
+                    tag: 'product_hero_${product.id}',
+                    child: CachedImage(
+                        imageUrl: product.displayImageUrl,
+                        width: 140,
+                        height: 110,
+                        fallbackIcon: Icons.shopping_bag_outlined,
+                        fit: BoxFit.cover),
+                  )),
               if (product.hasDiscount)
                 Positioned(
                   top: 6,
@@ -215,7 +223,7 @@ class _HorizontalCard extends StatelessWidget {
                     child: Text('-${product.discountPercentage.toInt()}%',
                         style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11.5,
+                            fontSize: 9,
                             fontWeight: FontWeight.bold)),
                   ),
                 ),
@@ -233,14 +241,14 @@ class _HorizontalCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text('${product.price.toStringAsFixed(0)} جنيه',
                   style: const TextStyle(
-                      color: Color(0xFF3D6B5E),
+                      color: Color(0xFF5E35B1),
                       fontWeight: FontWeight.bold,
                       fontSize: 13)),
               if (product.hasPriceDrop && product.oldPrice > 0)
                 Text(product.oldPrice.toStringAsFixed(0),
                     style: const TextStyle(
                         decoration: TextDecoration.lineThrough,
-                        fontSize: 11.5,
+                        fontSize: 10,
                         color: Colors.grey)),
             ]),
           ),
@@ -256,7 +264,7 @@ class _HorizontalCard extends StatelessWidget {
           MaterialPageRoute(builder: (_) => DetailScreen(item: offer))),
       child: Container(
         width: 160,
-        margin: const EdgeInsetsDirectional.only(end: 10),
+        margin: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(14),
@@ -291,7 +299,7 @@ class _HorizontalCard extends StatelessWidget {
                   child: Text('${offer.discount}% خصم',
                       style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11.5,
+                          fontSize: 10,
                           fontWeight: FontWeight.bold)),
                 ),
               ),
@@ -306,7 +314,7 @@ class _HorizontalCard extends StatelessWidget {
                         color: Colors.orange,
                         borderRadius: BorderRadius.circular(4)),
                     child: const Text('ينتهي قريباً',
-                        style: TextStyle(color: Colors.white, fontSize: 11.5)),
+                        style: TextStyle(color: Colors.white, fontSize: 9)),
                   ),
                 ),
             ]),
@@ -322,7 +330,7 @@ class _HorizontalCard extends StatelessWidget {
                       fontWeight: FontWeight.bold, fontSize: 12)),
               const SizedBox(height: 3),
               Text('حتى: ${offer.validUntil.day}/${offer.validUntil.month}',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                  style: const TextStyle(fontSize: 10, color: Colors.grey)),
             ]),
           ),
         ]),

@@ -9,13 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.11.0
 
   # --- 1. Localization ---
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
-  google_fonts: ^9.0.0
+  google_fonts: ^8.0.2
 
   # --- 2. Firebase (Backend — Pinned to FlutterFire BoM v4.12.0 for Kotlin 2.1 compatibility) ---
   firebase_core: 4.7.0
@@ -38,6 +37,9 @@ dependencies:
   shimmer: ^3.0.0
   flutter_rating_bar: ^4.0.1
   font_awesome_flutter: ^11.0.0
+  flutter_animate: ^4.5.2
+  skeletonizer: ^1.4.3
+  showcaseview: ^5.1.0
 
   # --- 5. Utilities ---
   image_picker: ^1.1.2
@@ -63,23 +65,26 @@ dependencies:
   cloud_functions: 6.2.0
   flutter_secure_storage: ^10.0.0
   video_player: ^2.10.1
+  sensors_plus: ^7.1.1
+  internet_connection_checker_plus: ^3.1.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
   mockito: ^5.6.3
   build_runner: ^2.11.1
   faker: ^2.2.0
 
 flutter_native_splash:
-  color: "#1A332C"
+  color: "#2A136E"
   background_image: assets/images/splash_background.png
   fullscreen: true
   android_12:
     image: assets/images/app_icon.png
-    color: "#1A332C"
+    color: "#2A136E"
 
 flutter_icons:
   android: "launcher_icon"

@@ -4,7 +4,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,6 +117,18 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {}
   }
 
+  // ── التركيز على شريط البحث والتمرير إليه ────────────────────────
+  void _focusSearchBar() {
+    _scrollCtrl.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+    Future.delayed(const Duration(milliseconds: 320), () {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
   Future<void> _loadInterests() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('user_interests');
@@ -196,12 +209,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return SeasonalOverlay(
       child: Scaffold(
         backgroundColor:
-            isDark ? const Color(0xFF121514) : const Color(0xFFF7F7F5),
+            isDark ? const Color(0xFF18162B) : const Color(0xFFF8F7FF),
         body: SafeArea(
-          top: false,
           child: RefreshIndicator(
             onRefresh: _refreshData,
-            color: const Color(0xFF3D6B5E),
+            color: const Color(0xFF5E35B1),
             child: Consumer<ShopsProvider>(
               builder: (context, provider, _) {
                 _buildShuffleList(provider);
@@ -239,64 +251,105 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
 
-                return CustomScrollView(
-                  controller: _scrollCtrl,
-                  slivers: [
-                    // ── AppBar ────────────────────────────────────
-                    SliverAppBar(
-                      pinned: true,
-                      floating: false,
-                      toolbarHeight: 56,
-                      backgroundColor: const Color(0xFF3D6B5E),
-                      foregroundColor: Colors.white,
-                      surfaceTintColor: Colors.transparent,
-                      elevation: 0,
+                return NotificationListener<UserScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.direction == ScrollDirection.reverse) {
+                      if (MainScreen.bottomBarVisible.value) {
+                        MainScreen.bottomBarVisible.value = false;
+                      }
+                    } else if (notification.direction ==
+                        ScrollDirection.forward) {
+                      if (!MainScreen.bottomBarVisible.value) {
+                        MainScreen.bottomBarVisible.value = true;
+                      }
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    controller: _scrollCtrl,
+                    physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics()),
+                    slivers: [
+                      // ── AppBar ────────────────────────────────────
+                      SliverAppBar(
+                        pinned: true,
+                        floating: false,
+                        stretch: true,
+                        expandedHeight: 110,
+                      backgroundColor: isDark
+                          ? const Color(0xFF211E3A)
+                          : const Color(0xFF5E35B1),
                       automaticallyImplyLeading: false,
+                      flexibleSpace: FlexibleSpaceBar(
+                        collapseMode: CollapseMode.pin,
+                        background: Container(
+                          color: isDark
+                              ? const Color(0xFF211E3A)
+                              : const Color(0xFF5E35B1),
+                        ),
+                      ),
                       title: Row(
                         children: [
-                          IconButton(
-                            onPressed: () => MainScreen.openDrawer(),
-                            tooltip: 'القائمة',
-                            icon: const Icon(Icons.menu_rounded,
-                                color: Colors.white, size: 25),
-                            constraints: const BoxConstraints(
-                              minWidth: 44,
-                              minHeight: 44,
+                          // هامبرغر
+                          GestureDetector(
+                            onTap: () => MainScreen.openDrawer(),
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _bar(22),
+                                  const SizedBox(height: 4),
+                                  _bar(17),
+                                  const SizedBox(height: 4),
+                                  _bar(13),
+                                ],
+                              ),
                             ),
-                            padding: EdgeInsets.zero,
                           ),
+                          const SizedBox(width: 6),
+
+                          // ✅ أيقونة الموقع — تظهر فقط إذا فعّلها الأدمن
                           if (_showLocationFilter)
                             GestureDetector(
                               onTap: _showRegionPicker,
                               child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                padding:
+                                    EdgeInsets.symmetric(horizontal: 4),
                                 child: Icon(Icons.location_on_outlined,
                                     color: Colors.white70, size: 20),
                               ),
                             ),
+
+                          // اسم التطبيق
                           const Expanded(
                             child: Column(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   'سنهور أونلاين',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 17,
+                                    fontSize: 18,
                                   ),
                                 ),
                                 Text(
                                   'سنهور كلها في جيبك',
                                   style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                  ),
+                                      color: Colors.white70, fontSize: 11),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 44),
+
+                          // ✅ أيقونة البحث — تُركّز على الشريط أسفله
+                          IconButton(
+                            icon: const Icon(Icons.search,
+                                color: Colors.white, size: 22),
+                            tooltip: 'بحث',
+                            onPressed: _focusSearchBar,
+                          ),
                         ],
                       ),
                     ),
@@ -368,7 +421,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
 
                           // الفئات
-                          if (provider.categories.any((c) => provider.shops.any((s) => s.category.trim() == c.name.trim()))) ...[
+                          if (provider.categories.isNotEmpty) ...[
                             _sectionHeader(
                               'استكشف الفئات',
                               onViewAll: () =>
@@ -381,9 +434,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           // المحلات المميزة
                           if (_showType(_typeShops) &&
                               provider.featuredShops.isNotEmpty) ...[
-                            _sectionHeader('محلات مميزة'),
+                            _sectionHeader('⭐ محلات مميزة'),
                             HorizontalList(
-                              title: 'محلات مميزة',
+                              title: '⭐ محلات مميزة',
                               items: provider.featuredShops,
                               type: 'shop',
                             ),
@@ -393,9 +446,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           // أحدث المنتجات
                           if (_showType(_typeProducts) &&
                               provider.products.isNotEmpty) ...[
-                            _sectionHeader('أحدث المنتجات'),
+                            _sectionHeader('🛍️ أحدث المنتجات'),
                             HorizontalList(
-                              title: 'أحدث المنتجات',
+                              title: '🛍️ أحدث المنتجات',
                               items: provider.products.take(10).toList(),
                               type: 'product',
                             ),
@@ -405,11 +458,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           // أحدث العروض
                           if (_showType(_typeOffers) &&
                               provider.offers.isNotEmpty) ...[
-                            _sectionHeader('أحدث العروض',
+                            _sectionHeader('🏷️ أحدث العروض',
                                 onViewAll: () =>
                                     MainScreen.switchTab(MainScreen.offersTab)),
                             HorizontalList(
-                              title: 'أحدث العروض',
+                              title: '🏷️ أحدث العروض',
                               items: provider.offers.take(10).toList(),
                               type: 'offer',
                             ),
@@ -428,7 +481,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               !provider.isLoading)
                             _emptyState(context, provider),
 
-                          // ── ديلز ────────────────────────
+                          // ── سنهور ديلر ────────────────────────
                           if (_resultType == _typeAll)
                             _buildDealerSection(context),
 
@@ -446,10 +499,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             _forYouSection(context, provider),
 
                           const AppFooter(),
+                          const SizedBox(height: 72),
                         ],
                       ),
                     ),
                   ],
+                ),
                 );
               },
             ),
@@ -477,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ..._regions.map((r) => ListTile(
                 title: Text(r),
                 leading: const Icon(Icons.location_on_outlined,
-                    color: Color(0xFF3D6B5E)),
+                    color: Color(0xFF5E35B1)),
                 onTap: () {
                   Navigator.pop(context);
                   context.read<ShopsProvider>().filterByRegion(r);
@@ -498,20 +553,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── مساعدات UI ────────────────────────────────────────────────────
 
-  // ── ديلز (بيع وشراء المستعمل) ────────────────────────────────
+  Widget _bar(double w) =>
+      Container(width: w, height: 2.5, color: Colors.white);
+
+  // ── سنهور ديلر (بيع وشراء المستعمل) ────────────────────────────────
   Widget _buildDealerSection(BuildContext context) {
     return Column(
       children: [
         _sectionHeader(
-          'ديلز',
+          '🏷️ سنهور ديلر',
           onViewAll: () => MainScreen.switchTab(MainScreen.dealerTab),
         ),
         Container(
-          margin: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF3D6B5E), Color(0xFF4B5E6F)],
+              colors: [Color(0xFF5E35B1), Color(0xFF3949AB)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -540,7 +598,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () => MainScreen.switchTab(MainScreen.dealerTab),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF3D6B5E),
+                      foregroundColor: const Color(0xFF5E35B1),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -554,7 +612,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(Icons.handshake_rounded, color: Colors.white70, size: 68),
+            const Icon(Icons.sell_outlined, color: Colors.white54, size: 72),
           ]),
         ),
       ],
@@ -573,7 +631,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           children: [
             _sectionHeader(
-              'فرص عمل متاحة',
+              '💼 فرص عمل متاحة',
               onViewAll: () =>
                   MainScreen.switchTab(MainScreen.adsHubTab, adsSubTab: 1),
             ),
@@ -581,7 +639,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 100,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 itemCount: jobs.length,
                 itemBuilder: (_, i) {
                   final data = jobs[i].data() as Map<String, dynamic>;
@@ -593,13 +651,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         MainScreen.switchTab(MainScreen.adsHubTab, adsSubTab: 1),
                     child: Container(
                       width: 200,
-                      margin: const EdgeInsetsDirectional.only(end: 12),
+                      margin: const EdgeInsets.only(left: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF3D6B5E).withValues(alpha: 0.07),
+                        color: Colors.deepPurple.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: const Color(0xFF3D6B5E).withValues(alpha: 0.2)),
+                            color: Colors.deepPurple.withValues(alpha: 0.2)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,13 +680,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
                               color:
-                                  Color(0xFF3D6B5E).withValues(alpha: 0.12),
+                                  Colors.deepPurple.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               category,
                               style: const TextStyle(
-                                  color: Color(0xFF3D6B5E), fontSize: 11.5),
+                                  color: Colors.deepPurple, fontSize: 10),
                             ),
                           ),
                         ],
@@ -657,7 +715,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           children: [
             _sectionHeader(
-              'طلبات الخدمات',
+              '🔧 محتاج حاجة تتعمل؟',
               onViewAll: () =>
                   MainScreen.switchTab(MainScreen.adsHubTab, adsSubTab: 2),
             ),
@@ -665,7 +723,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 110,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 itemCount: requests.length,
                 itemBuilder: (_, i) {
                   final data = requests[i].data() as Map<String, dynamic>;
@@ -677,7 +735,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         MainScreen.switchTab(MainScreen.adsHubTab, adsSubTab: 2),
                     child: Container(
                       width: 200,
-                      margin: const EdgeInsetsDirectional.only(end: 12),
+                      margin: const EdgeInsets.only(left: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: urgent
@@ -733,7 +791,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _sectionHeader(String title, {VoidCallback? onViewAll}) {
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -744,7 +802,7 @@ class _HomeScreenState extends State<HomeScreen> {
             TextButton(
               onPressed: onViewAll,
               child: const Text('عرض الكل',
-                  style: TextStyle(color: Color(0xFF3D6B5E), fontSize: 13)),
+                  style: TextStyle(color: Color(0xFF5E35B1), fontSize: 13)),
             ),
         ],
       ),
@@ -759,7 +817,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -770,10 +828,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () =>
                     setState(() => _buildShuffleList(provider, force: true)),
                 icon: const Icon(Icons.shuffle,
-                    size: 16, color: Color(0xFF3D6B5E)),
+                    size: 16, color: Color(0xFF5E35B1)),
                 label: const Text('خلّط',
                     style:
-                        TextStyle(color: Color(0xFF3D6B5E), fontSize: 13)),
+                        TextStyle(color: Color(0xFF5E35B1), fontSize: 13)),
               ),
             ],
           ),
@@ -803,7 +861,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.refresh),
             label: const Text('تحديث'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF3D6B5E),
+              backgroundColor: const Color(0xFF5E35B1),
               foregroundColor: Colors.white,
               padding:
                   const EdgeInsets.symmetric(horizontal: 32, vertical: 12),

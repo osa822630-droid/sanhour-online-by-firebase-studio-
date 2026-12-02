@@ -1,7 +1,10 @@
 // lib/screens/main_screen.dart
 // ✅ Tab الإعلانات → AdsHubScreen (مركز شامل: إعلانات + وظائف + خدمات)
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:showcaseview/showcaseview.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -18,6 +21,7 @@ import 'about_screen.dart';
 import 'account_edit_screen.dart';
 import '../widgets/gemini_chat_button.dart';
 import '../widgets/dealer_icon.dart';
+import '../widgets/shake_to_report_wrapper.dart';
 
 class MainScreen extends StatefulWidget {
   static const int homeTab = 0;
@@ -31,20 +35,18 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({super.key, this.initialIndex = homeTab});
 
-  static GlobalKey<ScaffoldState>? _activeScaffoldKey;
+  static final GlobalKey<ScaffoldState> scaffoldKey =
+      GlobalKey<ScaffoldState>();
 
   static void openDrawer() {
-    HapticFeedback.selectionClick();
-    _activeScaffoldKey?.currentState?.openDrawer();
+    scaffoldKey.currentState?.openDrawer();
   }
 
   static final ValueNotifier<int?> tabSwitchRequest = ValueNotifier<int?>(null);
-  static void switchTab(int tabIndex, {int? adsSubTab, String? categoryName}) {
+  static final ValueNotifier<bool> bottomBarVisible = ValueNotifier<bool>(true);
+  static void switchTab(int tabIndex, {int? adsSubTab}) {
     if (adsSubTab != null) {
       AdsHubScreen.subTabRequest.value = adsSubTab;
-    }
-    if (categoryName != null) {
-      CategoriesScreen.categoryRequest.value = categoryName;
     }
     tabSwitchRequest.value = tabIndex;
   }
@@ -54,9 +56,11 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late int _selectedIndex;
   late final Set<int> _activatedTabs;
+  final GlobalKey _geminiTourKey = GlobalKey();
+  final GlobalKey _navTourKey = GlobalKey();
+  static const String _tourSeenKey = 'sanhour_app_tour_v1_seen';
 
   // ✅ تخزين Stream عداد الإشعارات غير المقروءة لمنع إعادة الاشتراك مع كل rebuild
   Stream<QuerySnapshot<Map<String, dynamic>>>? _unreadNotifStream;
@@ -93,16 +97,35 @@ class _MainScreenState extends State<MainScreen> {
     _selectedIndex =
         (index >= 0 && index < _screens.length) ? index : MainScreen.homeTab;
     _activatedTabs = {_selectedIndex};
-    MainScreen._activeScaffoldKey = _scaffoldKey;
     MainScreen.tabSwitchRequest.addListener(_onExternalTabRequest);
+    ShowcaseView.register(
+      onFinish: _markTourSeen,
+      onDismiss: (_) => _markTourSeen(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeStartTour());
+  }
+
+  Future<void> _maybeStartTour() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_tourSeenKey) == true) return;
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
+      ShowcaseView.get().startShowCase([_geminiTourKey, _navTourKey]);
+    } catch (_) {}
+  }
+
+  Future<void> _markTourSeen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_tourSeenKey, true);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
-    if (MainScreen._activeScaffoldKey == _scaffoldKey) {
-      MainScreen._activeScaffoldKey = null;
-    }
     MainScreen.tabSwitchRequest.removeListener(_onExternalTabRequest);
+    ShowcaseView.get().unregister();
     super.dispose();
   }
 
@@ -116,11 +139,12 @@ class _MainScreenState extends State<MainScreen> {
   ];
 
   void _onItemTapped(int index) {
-    if (index != _selectedIndex) HapticFeedback.selectionClick();
+    if (!kIsWeb) HapticFeedback.selectionClick();
+    MainScreen.bottomBarVisible.value = true;
     setState(() {
-        _selectedIndex = index;
-        _activatedTabs.add(index);
-      });
+      _selectedIndex = index;
+      _activatedTabs.add(index);
+    });
   }
 
   @override
@@ -133,9 +157,11 @@ class _MainScreenState extends State<MainScreen> {
         if (didPop) return;
         setState(() => _selectedIndex = 0);
       },
-      child: Scaffold(
-        key: _scaffoldKey,
-        drawer: _buildOptionsDrawer(context, isDark),
+      child: ShakeToReportWrapper(
+        child: Scaffold(
+          key: MainScreen.scaffoldKey,
+          extendBody: true,
+          drawer: _buildOptionsDrawer(context, isDark),
         body: IndexedStack(
           index: _selectedIndex,
           children: List<Widget>.generate(
@@ -145,68 +171,84 @@ class _MainScreenState extends State<MainScreen> {
                 : const SizedBox.shrink(),
           ),
         ),
-        floatingActionButton: const GeminiChatButton(),
+          floatingActionButton: Showcase(
+            key: _geminiTourKey,
+            title: 'مساعد سنهور الذكي',
+            description: 'اسأله عن أي محل أو عرض أو اطلب منه يفتحلك أي شاشة تلقائياً!',
+            child: const GeminiChatButton(),
+          ),
         floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-        bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: ValueListenableBuilder<bool>(
+            valueListenable: MainScreen.bottomBarVisible,
+            builder: (context, visible, child) => AnimatedSlide(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              offset: visible ? Offset.zero : const Offset(0, 1.15),
+              child: child,
+            ),
+            child: Showcase(
+              key: _navTourKey,
+              title: 'التنقل السريع',
+              description: 'تنقّل بين الرئيسية والمفضلة والعروض والفئات وسوق سنهور والإعلانات.',
+              child: NavigationBar(
           selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) {
-            HapticFeedback.selectionClick();
-            _onItemTapped(index);
-          },
-          backgroundColor: isDark ? const Color(0xFF1B201E) : Colors.white,
-          indicatorColor: (isDark ? const Color(0xFF73A899) : const Color(0xFF3D6B5E)).withValues(alpha: 0.16),
+          onDestinationSelected: _onItemTapped,
+          backgroundColor: isDark ? const Color(0xFF23203A) : Colors.white,
+          indicatorColor: Colors.deepPurple.withValues(alpha: 0.15),
           surfaceTintColor: Colors.transparent,
           height: 62,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home, color: isDark ? const Color(0xFF73A899) : const Color(0xFF3D6B5E)),
+              selectedIcon: Icon(Icons.home, color: Colors.deepPurple),
               label: 'الرئيسية',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite, color: const Color(0xFF3D6B5E)),
+              selectedIcon: Icon(Icons.favorite, color: Colors.deepPurple),
               label: 'المفضلة',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.local_offer_outlined),
-              selectedIcon: Icon(Icons.local_offer, color: const Color(0xFF3D6B5E)),
+              selectedIcon: Icon(Icons.local_offer, color: Colors.deepPurple),
               label: 'العروض',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view, color: const Color(0xFF3D6B5E)),
+              selectedIcon: Icon(Icons.grid_view, color: Colors.deepPurple),
               label: 'الفئات',
             ),
             NavigationDestination(
               icon: DealerIcon(
-                size: 24,
-                isSelected: false,
-                color: isDark ? Colors.grey[400]! : Colors.grey[600]!,
+                size: 22,
+                color: _selectedIndex == 4
+                    ? Colors.deepPurple
+                    : isDark
+                        ? Colors.grey[400]!
+                        : Colors.grey[600]!,
               ),
-              selectedIcon: const DealerIcon(
-                size: 24,
-                isSelected: true,
-                color: Color(0xFF3D6B5E),
-              ),
-              label: 'ديلز',
+              selectedIcon: DealerIcon(size: 22, color: Colors.deepPurple),
+              label: 'سوق',
             ),
             NavigationDestination(
               icon: Icon(
                 Icons.campaign_outlined,
                 color: _selectedIndex == 5
-                    ? const Color(0xFF3D6B5E)
+                    ? Colors.deepPurple
                     : isDark
                         ? Colors.grey[400]
                         : Colors.grey[600],
               ),
               selectedIcon:
-                  const Icon(Icons.campaign, color: Color(0xFF3D6B5E)),
+                  const Icon(Icons.campaign, color: Colors.deepPurple),
               label: 'الإعلانات',
             ),
           ],
         ),
+      ),
+      ),
+      ),
       ),
     );
   }
@@ -216,7 +258,7 @@ class _MainScreenState extends State<MainScreen> {
   // ════════════════════════════════════════════════════════════════════
   Widget _buildOptionsDrawer(BuildContext context, bool isDark) {
     return Drawer(
-      backgroundColor: isDark ? const Color(0xFF1B201E) : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF211E3A) : Colors.white,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,10 +267,10 @@ class _MainScreenState extends State<MainScreen> {
             Consumer<AuthProvider>(
               builder: (ctx, auth, _) => Container(
                 width: double.infinity,
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF3D6B5E), Color(0xFF4B5E6F)],
+                    colors: [Color(0xFF5E35B1), Color(0xFF3949AB)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -279,7 +321,7 @@ class _MainScreenState extends State<MainScreen> {
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(Icons.edit,
-                                    size: 12, color: Color(0xFF3D6B5E)),
+                                    size: 12, color: Color(0xFF5E35B1)),
                               ),
                             ),
                           ),
@@ -347,7 +389,7 @@ class _MainScreenState extends State<MainScreen> {
                   context,
                   icon: Icons.admin_panel_settings_outlined,
                   label: 'لوحة تحكم الإدارة',
-                  iconColor: const Color(0xFFC28542),
+                  iconColor: const Color(0xFFD97706),
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.pushNamed(context, '/admin');
@@ -400,7 +442,7 @@ class _MainScreenState extends State<MainScreen> {
                 trailing: Switch(
                   value: tp.isDarkMode,
                   onChanged: (_) => tp.toggleTheme(),
-                  activeThumbColor: const Color(0xFF3D6B5E),
+                  activeThumbColor: const Color(0xFF5E35B1),
                 ),
               ),
             ),
@@ -504,7 +546,7 @@ class _MainScreenState extends State<MainScreen> {
   }) {
     return ListTile(
       leading:
-          Icon(icon, color: iconColor ?? const Color(0xFF3D6B5E), size: 22),
+          Icon(icon, color: iconColor ?? const Color(0xFF5E35B1), size: 22),
       title: Text(
         label,
         style: TextStyle(

@@ -1,0 +1,82 @@
+name: Publish Web App
+
+on:
+  push:
+    branches:
+      - main
+      - gemini-branch
+      - liquidglass
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  checks: write
+
+jobs:
+  analyze-and-publish-web:
+    name: Flutter Analyze & Publish Web App
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.7'
+          cache: true
+
+      - name: Install dependencies (flutter pub get)
+        run: flutter pub get
+
+      - name: Run Flutter Analyze
+        id: analyze_step
+        run: |
+          set +e
+          flutter analyze --no-pub --no-fatal-infos > web_analyze.log 2>&1
+          code=$?
+          cat web_analyze.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+
+      - name: Build Flutter Web App (Release)
+        id: web_build
+        run: |
+          set -o pipefail
+          flutter build web --release --no-tree-shake-icons --dart-define=ENABLE_MOCK_MODE=true --base-href "/sanhour-online-by-firebase-studio-/" 2>&1 | tee web_build.log
+
+      - name: Upload Web Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanhour-online-web
+          path: build/web
+          retention-days: 14
+
+      - name: Publish to GitHub Pages (gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          keep_files: false
+          commit_message: "chore: publish web app from ${{ github.ref_name }} (${{ github.sha }})"
+
+      - name: Optional — Also Deploy to Firebase Hosting (if secret configured)
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' || env.FIREBASE_TOKEN != ''
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          flutter build web --release --no-tree-shake-icons --dart-define=ENABLE_MOCK_MODE=true --base-href "/"
+          npm install -g firebase-tools
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "$FIREBASE_SERVICE_ACCOUNT" > /tmp/gcp-sa.json
+            export GOOGLE_APPLICATION_CREDENTIALS="/tmp/gcp-sa.json"
+            firebase deploy --project sanhour-online --only hosting --non-interactive
+            rm -f /tmp/gcp-sa.json
+          elif [ -n "$FIREBASE_TOKEN" ]; then
+            firebase deploy --project sanhour-online --only hosting --token "$FIREBASE_TOKEN" --non-interactive
+          fi

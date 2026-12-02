@@ -1,5 +1,5 @@
 // lib/screens/shop_detail_screen.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -152,7 +152,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               child: const Text('لاحقاً')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF3D6B5E)),
+                backgroundColor: const Color(0xFF5E35B1)),
             onPressed: () {
               Navigator.pop(context);
               Navigator.push(context,
@@ -199,12 +199,14 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openReviewScreen,
-        backgroundColor: const Color(0xFF3D6B5E),
+        backgroundColor: const Color(0xFF5E35B1),
         icon: const Icon(Icons.rate_review, color: Colors.white),
         label:
             const Text('أضف تقييم', style: TextStyle(color: Colors.white)),
       ),
       body: NestedScrollView(
+        physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics()),
         headerSliverBuilder: (ctx, scrolled) => [
           _buildSliverAppBar(ctx, scrolled),
           if (widget.shop.mediaUrls.isNotEmpty)
@@ -222,12 +224,11 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               child: TabBar(
                 controller: _tabController,
                 labelColor: isDark
-                    ? Color(0xFF73A899)
-                    : const Color(0xFF3D6B5E),
+                    ? const Color(0xFFB39DDB)
+                    : const Color(0xFF5E35B1),
                 unselectedLabelColor: Colors.grey,
-                indicatorColor: const Color(0xFF3D6B5E),
+                indicatorColor: const Color(0xFF5E35B1),
                 isScrollable: true,
-          tabAlignment: TabAlignment.start,
                 tabs: [
                   const Tab(
                       text: 'نظرة عامة',
@@ -292,10 +293,11 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
 
   Widget _buildSliverAppBar(BuildContext context, bool scrolled) {
     return SliverAppBar(
+      stretch: true,
       expandedHeight: 260,
       floating: false,
       pinned: true,
-      backgroundColor: const Color(0xFF3D6B5E),
+      backgroundColor: const Color(0xFF5E35B1),
       title: scrolled
           ? Text(widget.shop.name, style: const TextStyle(fontSize: 17))
           : null,
@@ -303,7 +305,6 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
         Consumer<FavoritesProvider>(builder: (ctx, fav, _) {
           final isFav = fav.isFavorite('shop', widget.shop.id);
           return IconButton(
-            tooltip: 'المفضلة',
             icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
                 color: isFav ? Colors.red[300] : Colors.white),
             onPressed: () {
@@ -336,15 +337,12 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Hero(
-              tag: 'shop_hero_${widget.shop.id}',
-              child: CachedImage(
-                imageUrl: widget.shop.coverUrl.isNotEmpty
-                    ? widget.shop.coverUrl
-                    : widget.shop.imageUrl,
-                fit: BoxFit.cover,
-                fallbackIcon: Icons.storefront_outlined,
-              ),
+            CachedImage(
+              imageUrl: widget.shop.coverUrl.isNotEmpty
+                  ? widget.shop.coverUrl
+                  : widget.shop.imageUrl,
+              fit: BoxFit.cover,
+              fallbackIcon: Icons.storefront_outlined,
             ),
             Container(
               decoration: const BoxDecoration(
@@ -364,7 +362,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                 children: [
                   if (widget.shop.coverUrl.isNotEmpty)
                     Container(
-                      margin: const EdgeInsetsDirectional.only(end: 12),
+                      margin: const EdgeInsets.only(left: 12),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
@@ -374,14 +372,17 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                         backgroundColor: Colors.white,
                         child: ClipOval(
                           child: widget.shop.imageUrl.isNotEmpty
-                              ? CachedImage(
-                                  imageUrl: widget.shop.imageUrl,
-                                  width: 56,
-                                  height: 56,
-                                  fit: BoxFit.cover,
+                              ? Hero(
+                                  tag: 'shop_hero_${widget.shop.id}',
+                                  child: CachedImage(
+                                    imageUrl: widget.shop.imageUrl,
+                                    width: 56,
+                                    height: 56,
+                                    fit: BoxFit.cover,
+                                  ),
                                 )
                               : const Icon(Icons.storefront,
-                                  size: 28, color: Color(0xFF3D6B5E)),
+                                  size: 28, color: Color(0xFF5E35B1)),
                         ),
                       ),
                     ),
@@ -459,7 +460,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                     ? 'اتصال  (${widget.shop.phone})'
                     : 'لا يوجد هاتف'),
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3D6B5E),
+                    backgroundColor: const Color(0xFF5E35B1),
                     foregroundColor: Colors.white),
               )),
               const SizedBox(width: 10),
@@ -494,7 +495,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                               builder: (_) => DetailScreen(item: offer))),
                       child: Container(
                         width: 240,
-                        margin: const EdgeInsetsDirectional.only(end: 10),
+                        margin: const EdgeInsets.only(left: 10),
                         decoration: BoxDecoration(
                           color: isDark
                               ? Colors.red.withValues(alpha: 0.12)
@@ -585,7 +586,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
                     const Icon(Icons.map_outlined,
-                        color: Color(0xFF3D6B5E), size: 20),
+                        color: Color(0xFF5E35B1), size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -598,7 +599,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                       'عرض على الخريطة 🗺️',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF3D6B5E),
+                        color: Color(0xFF5E35B1),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -613,7 +614,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               _sectionHeader('مواعيد العمل'),
               Row(children: [
                 const Icon(Icons.access_time,
-                    color: Color(0xFF3D6B5E), size: 20),
+                    color: Color(0xFF5E35B1), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(widget.shop.workingHours,
@@ -761,7 +762,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               return ChoiceChip(
                 label: Text(cat),
                 selected: sel,
-                selectedColor: const Color(0xFF3D6B5E),
+                selectedColor: const Color(0xFF5E35B1),
                 labelStyle: TextStyle(
                   color: sel
                       ? Colors.white
@@ -812,14 +813,14 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF3D6B5E).withValues(alpha: 0.85),
+                      color: const Color(0xFF5E35B1).withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
                       '📌 مثبت',
                       style: TextStyle(
                           color: Colors.white,
-                          fontSize: 11.5,
+                          fontSize: 10,
                           fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -837,7 +838,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                       child: Text('-${p.discountPercentage.toInt()}%',
                           style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11.5,
+                              fontSize: 10,
                               fontWeight: FontWeight.bold)),
                     )),
             ]),
@@ -855,7 +856,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               Row(children: [
                 Text('${p.price.toStringAsFixed(0)} جنيه',
                     style: const TextStyle(
-                        color: Color(0xFF3D6B5E),
+                        color: Color(0xFF5E35B1),
                         fontWeight: FontWeight.bold)),
                 if (p.hasPriceDrop) ...[
                   const SizedBox(width: 6),
@@ -988,11 +989,11 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: const Color(0xFF3D6B5E).withValues(alpha: 0.1),
+                color: const Color(0xFF5E35B1).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.miscellaneous_services,
-                  color: Color(0xFF3D6B5E)),
+                  color: Color(0xFF5E35B1)),
             ),
             title: Text(s['name'] ?? '',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -1006,7 +1007,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
             trailing: s['price'] != null && (s['price'] as num) > 0
                 ? Text('${s['price']} ج',
                     style: const TextStyle(
-                        color: Color(0xFF3D6B5E),
+                        color: Color(0xFF5E35B1),
                         fontWeight: FontWeight.bold,
                         fontSize: 15))
                 : null,
@@ -1034,7 +1035,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
           margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF3D6B5E).withValues(alpha: 0.06),
+            color: const Color(0xFF5E35B1).withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(children: [
@@ -1043,7 +1044,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                   style: const TextStyle(
                       fontSize: 40,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF3D6B5E))),
+                      color: Color(0xFF5E35B1))),
               Row(
                   children: List.generate(
                       5,
@@ -1105,7 +1106,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
               icon: const Icon(Icons.add_comment),
               label: const Text('أضف أول تقييم'),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF3D6B5E),
+                  backgroundColor: const Color(0xFF5E35B1),
                   foregroundColor: Colors.white),
             ),
           ]),
@@ -1133,11 +1134,11 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                         CircleAvatar(
                           radius: 18,
                           backgroundColor:
-                              const Color(0xFF3D6B5E).withValues(alpha: 0.15),
+                              const Color(0xFF5E35B1).withValues(alpha: 0.15),
                           child: Text(
                             uName.isNotEmpty ? uName[0] : 'م',
                             style: const TextStyle(
-                                color: Color(0xFF3D6B5E),
+                                color: Color(0xFF5E35B1),
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -1175,7 +1176,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                             scrollDirection: Axis.horizontal,
                             itemCount: r.images!.length,
                             itemBuilder: (_, imgIdx) => Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              padding: const EdgeInsets.only(left: 8),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: CachedImage(
@@ -1195,11 +1196,11 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                           width: double.infinity,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Color(0xFF3D6B5E)
+                            color: const Color(0xFF5E35B1)
                                 .withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: const Color(0xFF3D6B5E)
+                              color: const Color(0xFF5E35B1)
                                   .withValues(alpha: 0.25),
                             ),
                           ),
@@ -1207,7 +1208,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Icon(Icons.reply,
-                                  size: 16, color: Color(0xFF3D6B5E)),
+                                  size: 16, color: Color(0xFF5E35B1)),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
