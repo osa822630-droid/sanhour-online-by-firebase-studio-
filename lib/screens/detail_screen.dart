@@ -1,5 +1,5 @@
 // lib/screens/detail_screen.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:provider/provider.dart';
 import 'package:sanhour_online/models/product.dart';
@@ -115,21 +115,23 @@ class _DetailScreenState extends State<DetailScreen> {
         isProduct ? null : (widget.item as Offer).bundleDetails;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121514) : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF0E0E1A) : Colors.white,
       body: SafeArea(
         child: Stack(
           children: [
             CustomScrollView(
+              physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics()),
               slivers: [
                 // ─── صور المنتج / العرض ───────────────────────────────────
                 SliverAppBar(
+                  stretch: true,
                   expandedHeight: 380.0,
                   floating: false,
                   pinned: true,
                   backgroundColor:
-                      isDark ? const Color(0xFF1B201E) : Colors.white,
+                      isDark ? const Color(0xFF1A1A2E) : Colors.white,
                   leading: IconButton(
-                    tooltip: 'رجوع',
                     icon: CircleAvatar(
                       backgroundColor: isDark ? Colors.white12 : Colors.white,
                       child: Icon(Icons.arrow_back,
@@ -143,7 +145,6 @@ class _DetailScreenState extends State<DetailScreen> {
                         final isFav = fav.isFavorite(
                             isProduct ? 'product' : 'offer', id);
                         return IconButton(
-                          tooltip: 'المفضلة',
                           icon: CircleAvatar(
                             backgroundColor:
                                 isDark ? Colors.white12 : Colors.white,
@@ -170,7 +171,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     background: imageUrls.isEmpty
                         ? Container(
                             color: isDark
-                                ? const Color(0xFF1B201E)
+                                ? const Color(0xFF1E1E2E)
                                 : Colors.grey[200],
                             child: const Icon(Icons.image_not_supported,
                                 size: 60, color: Colors.grey))
@@ -186,13 +187,24 @@ class _DetailScreenState extends State<DetailScreen> {
                                       setState(() => _currentImageIndex = i),
                                 ),
                                 items: imageUrls
-                                    .map((url) => GestureDetector(
-                                          onTap: () =>
-                                              _openFullScreen(context, url),
-                                          child: CachedImage(
-                                              imageUrl: url,
-                                              fit: BoxFit.cover),
-                                        ))
+                                    .asMap()
+                                    .entries
+                                    .map((entry) {
+                                      final img = CachedImage(
+                                          imageUrl: entry.value,
+                                          fit: BoxFit.cover);
+                                      return GestureDetector(
+                                        onTap: () => _openFullScreen(
+                                            context, entry.value),
+                                        child: entry.key == 0
+                                            ? Hero(
+                                                tag:
+                                                    '${isProduct ? "product" : "offer"}_hero_$id',
+                                                child: img,
+                                              )
+                                            : img,
+                                      );
+                                    })
                                     .toList(),
                               ),
                               if (imageUrls.length > 1)
@@ -213,7 +225,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                         height: 8,
                                         decoration: BoxDecoration(
                                           color: _currentImageIndex == e.key
-                                              ? const Color(0xFF3D6B5E)
+                                              ? const Color(0xFF5E35B1)
                                               : Colors.white60,
                                           borderRadius:
                                               BorderRadius.circular(4),
@@ -259,12 +271,12 @@ class _DetailScreenState extends State<DetailScreen> {
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color:
-                                Color(0xFF3D6B5E).withValues(alpha: 0.1),
+                                const Color(0xFF5E35B1).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(category,
                               style: const TextStyle(
-                                  color: Color(0xFF3D6B5E), fontSize: 12)),
+                                  color: Color(0xFF5E35B1), fontSize: 12)),
                         ),
                         const SizedBox(height: 10),
 
@@ -295,7 +307,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 style: const TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF3D6B5E))),
+                                    color: Color(0xFF5E35B1))),
                             if (hasPriceDrop && oldPrice > 0) ...[
                               const SizedBox(width: 12),
                               Text('${oldPrice.toStringAsFixed(0)} جنيه',
@@ -420,11 +432,11 @@ class _DetailScreenState extends State<DetailScreen> {
                                             horizontal: 14, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: _selectedColor == color
-                                              ? Color(0xFF3D6B5E)
+                                              ? const Color(0xFF5E35B1)
                                               : Colors.transparent,
                                           border: Border.all(
                                               color: _selectedColor == color
-                                                  ? const Color(0xFF3D6B5E)
+                                                  ? const Color(0xFF5E35B1)
                                                   : Colors.grey[400]!),
                                           borderRadius:
                                               BorderRadius.circular(20),
@@ -460,11 +472,11 @@ class _DetailScreenState extends State<DetailScreen> {
                                         height: 46,
                                         decoration: BoxDecoration(
                                           color: _selectedSize == size
-                                              ? const Color(0xFF3D6B5E)
+                                              ? const Color(0xFF5E35B1)
                                               : Colors.transparent,
                                           border: Border.all(
                                               color: _selectedSize == size
-                                                  ? const Color(0xFF3D6B5E)
+                                                  ? const Color(0xFF5E35B1)
                                                   : Colors.grey[400]!),
                                           borderRadius:
                                               BorderRadius.circular(8),
@@ -550,14 +562,14 @@ class _DetailScreenState extends State<DetailScreen> {
                                         CircleAvatar(
                                           radius: 16,
                                           backgroundColor:
-                                              const Color(0xFF3D6B5E)
+                                              const Color(0xFF5E35B1)
                                                   .withValues(alpha: 0.12),
                                           child: Text(
                                             reviewerName.isNotEmpty
                                                 ? reviewerName[0]
                                                 : 'م',
                                             style: const TextStyle(
-                                              color: Color(0xFF3D6B5E),
+                                              color: Color(0xFF5E35B1),
                                               fontWeight: FontWeight.bold,
                                               fontSize: 13,
                                             ),
@@ -598,7 +610,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                       Container(
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: Color(0xFF3D6B5E)
+                                          color: const Color(0xFF5E35B1)
                                               .withValues(alpha: 0.06),
                                           borderRadius:
                                               BorderRadius.circular(8),
@@ -609,7 +621,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                           children: [
                                             const Icon(Icons.reply,
                                                 size: 15,
-                                                color: Color(0xFF3D6B5E)),
+                                                color: Color(0xFF5E35B1)),
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
@@ -640,7 +652,7 @@ class _DetailScreenState extends State<DetailScreen> {
               bottom: 20,
               right: 20,
               child: FloatingActionButton.extended(
-                backgroundColor: const Color(0xFF3D6B5E),
+                backgroundColor: const Color(0xFF5E35B1),
                 foregroundColor: Colors.white,
                 onPressed: () {
                   final auth = context.read<AuthProvider>();
@@ -697,7 +709,7 @@ class _DetailScreenState extends State<DetailScreen> {
               child: const Text('لاحقاً')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF3D6B5E)),
+                backgroundColor: const Color(0xFF5E35B1)),
             onPressed: () {
               Navigator.pop(context);
               Navigator.push(context,

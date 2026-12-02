@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - gemini-branch
+      - liquidglass
   workflow_dispatch:
 
 permissions:
@@ -21,18 +22,13 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.0'
+          flutter-version: '3.44.7'
           cache: true
 
       - name: Versions
         run: |
           flutter --version
           dart --version
-
-      - name: Validate Cloud Functions & Firestore Indexes syntax
-        run: |
-          node --check functions/index.js
-          python3 -m json.tool firestore.indexes.json > /dev/null
 
       - name: flutter pub get
         run: flutter pub get

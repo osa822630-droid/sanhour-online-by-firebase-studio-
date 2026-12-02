@@ -1,9 +1,10 @@
 // lib/widgets/favorites_button.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/favorites_provider.dart';
-import 'motion/sanhour_motion_kit.dart';
 
 class FavoriteButton extends StatelessWidget {
   final dynamic item;
@@ -31,27 +32,17 @@ class FavoriteButton extends StatelessWidget {
               provider.isFavorite('service', item.id);
         } catch (_) {}
 
-        return ClickSparkHeart(
-          isFavorite: isFav,
-          size: iconSize,
-          activeColor: activeColor,
-          inactiveColor: inactiveColor,
+        return GestureDetector(
           onTap: () async {
             final auth = context.read<AuthProvider>();
             if (auth.isGuest) {
               _showGuestMessage(context);
               return;
             }
+            if (!kIsWeb) HapticFeedback.lightImpact();
             await provider.toggleFavorite(item);
             if (!context.mounted) return;
-            if (!isFav) {
-              SonnerToast.show(
-                context,
-                'تمت الإضافة إلى المفضلة',
-                type: SonnerToastType.success,
-              );
-              _showSaveToCollectionSheet(context, item);
-            }
+            if (!isFav) _showSaveToCollectionSheet(context, item);
           },
           onLongPress: () {
             final auth = context.read<AuthProvider>();
@@ -61,18 +52,35 @@ class FavoriteButton extends StatelessWidget {
             }
             _showSaveToCollectionSheet(context, item);
           },
+          child: RepaintBoundary(
+            child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 1.0, end: isFav ? 1.2 : 1.0),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.elasticOut,
+            builder: (_, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: Icon(
+              isFav ? Icons.favorite : Icons.favorite_border,
+              color: isFav ? activeColor : inactiveColor,
+              size: iconSize,
+            ),
+          ),
+          ),
         );
       },
     );
   }
 
   void _showGuestMessage(BuildContext context) {
-    SonnerToast.show(
-      context,
-      'سجّل دخولك أولاً لحفظ العناصر في المفضلة',
-      type: SonnerToastType.warning,
-      actionLabel: 'دخول',
-      onAction: () => Navigator.pushNamed(context, '/login'),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('سجّل دخولك أولاً لحفظ العناصر في المفضلة'),
+        action: SnackBarAction(
+          label: 'دخول',
+          textColor: Colors.amber,
+          onPressed: () => Navigator.pushNamed(context, '/login'),
+        ),
+      ),
     );
   }
 
@@ -110,10 +118,17 @@ class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
     final collections = provider.collections;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return FamilyDrawer(
-      child: SizedBox(
-        key: ValueKey<bool>(_isCreating),
-        height: MediaQuery.sizeOf(context).height * (_isCreating ? 0.56 : 0.46),
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        height: MediaQuery.of(context).size.height * 0.5,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -128,7 +143,6 @@ class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ]),
                 IconButton(
-                    tooltip: 'إغلاق',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context)),
               ],
@@ -168,7 +182,7 @@ class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
                                 : null,
                           ),
                           value: isIncluded,
-                          activeColor: Color(0xFF3D6B5E),
+                          activeColor: const Color(0xFF5E35B1),
                           onChanged: (val) async {
                             if (val == true) {
                               await provider.addItemToCollection(
@@ -203,7 +217,6 @@ class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'مسح',
                   icon: const Icon(Icons.check, color: Colors.green),
                   onPressed: () async {
                     if (_newCollectionController.text.trim().isNotEmpty) {
@@ -222,11 +235,11 @@ class _AddToCollectionSheetState extends State<_AddToCollectionSheet> {
                 label: const Text('قائمة جديدة'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
-                      isDark ? Color(0xFF232927) : Colors.grey[100],
+                      isDark ? const Color(0xFF252538) : Colors.grey[100],
                   foregroundColor: isDark ? Colors.white : Colors.black87,
                   elevation: 0,
                   minimumSize: const Size(double.infinity, 48),
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: Alignment.centerRight,
                 ),
               ),
           ],

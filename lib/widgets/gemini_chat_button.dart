@@ -1,10 +1,11 @@
 // lib/widgets/gemini_chat_button.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/shops_provider.dart';
 import '../services/gemini_service.dart';
-import 'motion/sanhour_motion_kit.dart';
 
 /// زرار AI عائم يظهر في كل الشاشات الرئيسية
 class GeminiChatButton extends StatelessWidget {
@@ -14,10 +15,13 @@ class GeminiChatButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return FloatingActionButton(
       mini: true,
-      backgroundColor: const Color(0xFF3D6B5E),
+      backgroundColor: const Color(0xFF5E35B1),
       tooltip: 'مساعد سنهور الذكي',
       heroTag: 'gemini_fab',
-      onPressed: () => _openChat(context),
+      onPressed: () {
+        if (!kIsWeb) HapticFeedback.lightImpact();
+        _openChat(context);
+      },
       child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
     );
   }
@@ -105,6 +109,27 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
     });
     _scrollToBottom();
 
+    // ✅ كشف أمر التنقل المباشر للشاشات (openScreen)
+    final directNav = GeminiService.detectDirectNavCommand(msg);
+    if (directNav != null) {
+      if (mounted) {
+        setState(() {
+          _messages.add(GeminiMessage(
+            text: 'حاضر! سأفتح لك شاشة ${directNav.label} الآن...',
+            isUser: false,
+          ));
+          _isLoading = false;
+        });
+        _scrollToBottom();
+        Future<void>.delayed(const Duration(milliseconds: 550), () {
+          if (!mounted) return;
+          Navigator.pop(context);
+          Navigator.pushNamed(context, directNav.route);
+        });
+      }
+      return;
+    }
+
     String reply;
     // ✅ للمستخدم العادي: بحث ذكي حقيقي بالبيانات
     if (widget.userType == GeminiUserType.customer && context.mounted) {
@@ -131,12 +156,21 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
       );
     }
 
+    final navIntent = GeminiService.extractNavigationIntent(reply);
+    final cleanReply = GeminiService.stripNavigationTag(reply);
     if (mounted) {
       setState(() {
-        _messages.add(GeminiMessage(text: reply, isUser: false));
+        _messages.add(GeminiMessage(text: cleanReply, isUser: false));
         _isLoading = false;
       });
       _scrollToBottom();
+      if (navIntent != null) {
+        Future<void>.delayed(const Duration(milliseconds: 700), () {
+          if (!mounted) return;
+          Navigator.pop(context);
+          Navigator.pushNamed(context, navIntent.route);
+        });
+      }
     }
   }
 
@@ -155,7 +189,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: MediaQuery.sizeOf(context).height * 0.88,
+      height: MediaQuery.of(context).size.height * 0.88,
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -164,10 +198,10 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
         children: [
           // ─── Header ───
           Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF26483F), Color(0xFF3D6B5E)],
+                colors: [Color(0xFF4527A0), Color(0xFF7B1FA2)],
                 begin: Alignment.topLeft, end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -191,7 +225,6 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
                 ),
               ])),
               IconButton(
-                tooltip: 'إغلاق',
                 icon: const Icon(Icons.close, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -211,41 +244,27 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
             ),
           ),
 
-          // ─── Suggestions (M3E Prompt Chips) ───
-          if (_messages.length <= 2)
-            Builder(builder: (context) {
-              final chips = _suggestionsLoaded && _suggestions.isNotEmpty
-                  ? _suggestions
-                  : const [
-                      'أقرب صيدلية مفتوحة؟',
-                      'أقوى عروض اليوم',
-                      'أفضل مطاعم سنهور',
-                      'فني صيانة سريع',
-                    ];
-              return SizedBox(
-                height: 44,
-                child: ScrollFadeList(
-                  axis: Axis.horizontal,
-                  fadeFraction: 0.05,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemCount: chips.length,
-                    itemBuilder: (_, i) => M3EMagneticChip(
-                      label: chips[i],
-                      icon: Icons.auto_awesome,
-                      selected: false,
-                      onTap: () => _send(chips[i]),
-                    ),
-                  ),
+          // ─── Suggestions ───
+          if (_suggestionsLoaded && _suggestions.isNotEmpty && _messages.length <= 2)
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemCount: _suggestions.length,
+                itemBuilder: (_, i) => ActionChip(
+                  label: Text(_suggestions[i], style: const TextStyle(fontSize: 12)),
+                  backgroundColor: const Color(0xFF5E35B1).withValues(alpha: 0.08),
+                  side: BorderSide(color: const Color(0xFF5E35B1).withValues(alpha: 0.3)),
+                  onPressed: () => _send(_suggestions[i]),
                 ),
-              );
-            }),
+              ),
+            ),
 
           // ─── Input ───
           Container(
-            padding: EdgeInsetsDirectional.fromSTEB(12, 8, 12, MediaQuery.of(context).viewInsets.bottom + 12),
+            padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.of(context).viewInsets.bottom + 12),
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8, offset: const Offset(0, -2))],
@@ -276,7 +295,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xFF26483F), Color(0xFF3D6B5E)],
+                      colors: [Color(0xFF4527A0), Color(0xFF7B1FA2)],
                     ),
                     shape: BoxShape.circle,
                   ),
@@ -304,7 +323,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
             Container(
               width: 32, height: 32,
               decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [Color(0xFF26483F), Color(0xFF3D6B5E)]),
+                gradient: LinearGradient(colors: [Color(0xFF4527A0), Color(0xFF7B1FA2)]),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.auto_awesome, color: Colors.white, size: 16),
@@ -316,7 +335,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: msg.isUser
-                    ? Color(0xFF3D6B5E)
+                    ? const Color(0xFF5E35B1)
                     : Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFF2D2D2D) : Colors.grey[100],
                 borderRadius: BorderRadius.only(
@@ -346,7 +365,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
         Container(
           width: 32, height: 32,
           decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF26483F), Color(0xFF3D6B5E)]),
+            gradient: LinearGradient(colors: [Color(0xFF4527A0), Color(0xFF7B1FA2)]),
             shape: BoxShape.circle,
           ),
           child: const Icon(Icons.auto_awesome, color: Colors.white, size: 16),
@@ -356,7 +375,7 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.dark
-                ? Color(0xFF2D2D2D) : Colors.grey[100],
+                ? const Color(0xFF2D2D2D) : Colors.grey[100],
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18), topRight: Radius.circular(18),
               bottomRight: Radius.circular(18), bottomLeft: Radius.circular(4),
@@ -373,12 +392,12 @@ class _GeminiChatSheetState extends State<GeminiChatSheet> {
   Widget _dot(int delay) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.4, end: 1.0),
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 600),
       curve: Curves.easeInOut,
       builder: (_, v, __) => Opacity(
         opacity: v,
         child: Container(width: 7, height: 7,
-            decoration: BoxDecoration(color: const Color(0xFF3D6B5E).withValues(alpha: 0.7), shape: BoxShape.circle)),
+            decoration: BoxDecoration(color: Colors.deepPurple.withValues(alpha: 0.7), shape: BoxShape.circle)),
       ),
     );
   }

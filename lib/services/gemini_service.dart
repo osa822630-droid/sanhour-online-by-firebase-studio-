@@ -7,6 +7,14 @@ import '../utils/constants.dart';
 
 enum GeminiUserType { customer, merchant, admin }
 
+/// نتيجة تحليل نية التنقل التلقائي بين الشاشات
+class GeminiNavigationIntent {
+  final String route;
+  final String label;
+  const GeminiNavigationIntent({required this.route, required this.label});
+}
+
+
 class GeminiMessage {
   final String text;
   final bool isUser;
@@ -21,6 +29,74 @@ class GeminiService {
   GeminiService._internal();
 
   DateTime? _lastRequestTime;
+
+  static const Map<String, String> allowedNavRoutes = {
+    '/home': 'الرئيسية',
+    '/offers': 'العروض والتخفيضات',
+    '/favorites': 'المفضلة',
+    '/categories': 'الفئات',
+    '/dealer': 'سوق سنهور',
+    '/ads_hub': 'الإعلانات والوظائف والخدمات',
+    '/advanced_search': 'البحث المتقدم',
+    '/notifications': 'الإشعارات',
+    '/my_complaints': 'الشكاوى والمقترحات',
+    '/my_service_history': 'سجل طلبات الخدمات',
+  };
+
+  /// استخراج أمر تنقل من رد المساعد بصيغة [NAV:/route] أو من نية المستخدم المباشرة
+  static GeminiNavigationIntent? extractNavigationIntent(String text) {
+    final match = RegExp(r'\[NAV:(/[a-z_]+)\]').firstMatch(text);
+    if (match != null) {
+      final route = match.group(1)!;
+      final label = allowedNavRoutes[route];
+      if (label != null) {
+        return GeminiNavigationIntent(route: route, label: label);
+      }
+    }
+    return null;
+  }
+
+  /// تنظيف علامة [NAV:...] من النص الظاهر للمستخدم
+  static String stripNavigationTag(String text) {
+    return text.replaceAll(RegExp(r'\s*\[NAV:/[a-z_]+\]\s*'), ' ').trim();
+  }
+
+  /// كشف نية التنقل السريع محلياً (فوري بدون انتظار الشبكة لو المستخدم طلب فتح شاشة صراحة)
+  static GeminiNavigationIntent? detectDirectNavCommand(String query) {
+    final q = query.trim();
+    final wantsNav = q.contains('افتح') ||
+        q.contains('وديني') ||
+        q.contains('ودّيني') ||
+        q.contains('روح') ||
+        q.contains('انتقل') ||
+        q.contains('شاشة');
+    if (!wantsNav) return null;
+    if (q.contains('عروض') || q.contains('تخفيض')) {
+      return const GeminiNavigationIntent(route: '/offers', label: 'العروض والتخفيضات');
+    }
+    if (q.contains('مفضل')) {
+      return const GeminiNavigationIntent(route: '/favorites', label: 'المفضلة');
+    }
+    if (q.contains('فئات') || q.contains('أقسام') || q.contains('اقسام')) {
+      return const GeminiNavigationIntent(route: '/categories', label: 'الفئات');
+    }
+    if (q.contains('سوق') || q.contains('ديلر')) {
+      return const GeminiNavigationIntent(route: '/dealer', label: 'سوق سنهور');
+    }
+    if (q.contains('إعلان') || q.contains('اعلان') || q.contains('وظائ') || q.contains('وظاي')) {
+      return const GeminiNavigationIntent(route: '/ads_hub', label: 'الإعلانات والوظائف والخدمات');
+    }
+    if (q.contains('شكو') || q.contains('مشكلة') || q.contains('بلاغ')) {
+      return const GeminiNavigationIntent(route: '/my_complaints', label: 'الشكاوى والمقترحات');
+    }
+    if (q.contains('إشعار') || q.contains('اشعار')) {
+      return const GeminiNavigationIntent(route: '/notifications', label: 'الإشعارات');
+    }
+    if (q.contains('بحث متقدم')) {
+      return const GeminiNavigationIntent(route: '/advanced_search', label: 'البحث المتقدم');
+    }
+    return null;
+  }
   static const Duration _minInterval = Duration(seconds: 2);
 
   Future<String?> _callCloudGemini(Map<String, dynamic> payload) async {
@@ -197,6 +273,7 @@ $productsText
 - تركز على ما يفيد المستخدم داخل التطبيق
 - لا تذكر منافسين أو مصادر خارجية
 - إذا سُئلت عن شيء خارج نطاقك، وجّه المستخدم للإدارة
+- إذا طلب المستخدم فتح شاشة في التطبيق أضف في نهاية ردك الأمر المناسب من: [NAV:/offers] [NAV:/favorites] [NAV:/categories] [NAV:/dealer] [NAV:/ads_hub] [NAV:/advanced_search] [NAV:/notifications] [NAV:/my_complaints]
 ''';
 
     switch (userType) {
