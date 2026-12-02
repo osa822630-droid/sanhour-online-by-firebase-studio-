@@ -148,3 +148,18 @@ class ShopCardShimmer extends StatelessWidget {
     );
   }
 }
+
+class ShimmerList extends StatelessWidget {
+  final int count;
+  const ShimmerList({super.key, this.count = 4});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemCount: count,
+      itemBuilder: (_, __) => const ShopCardShimmer(),
+    );
+  }
+}
