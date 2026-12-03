@@ -20,13 +20,13 @@ class GeminiChatButton extends StatelessWidget {
       heroTag: 'gemini_fab',
       onPressed: () {
         if (!kIsWeb) HapticFeedback.lightImpact();
-        _openChat(context);
+        openChat(context);
       },
       child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
     );
   }
 
-  void _openChat(BuildContext context) {
+  static void openChat(BuildContext context) {
     final auth = context.read<AuthProvider>();
     GeminiUserType userType;
     switch (auth.userRole) {

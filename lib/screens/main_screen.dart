@@ -22,6 +22,7 @@ import 'account_edit_screen.dart';
 import '../widgets/gemini_chat_button.dart';
 import '../widgets/dealer_icon.dart';
 import '../widgets/shake_to_report_wrapper.dart';
+import '../widgets/liquid_glass_widgets.dart';
 
 class MainScreen extends StatefulWidget {
   static const int homeTab = 0;
@@ -162,93 +163,78 @@ class _MainScreenState extends State<MainScreen> {
           key: MainScreen.scaffoldKey,
           extendBody: true,
           drawer: _buildOptionsDrawer(context, isDark),
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: List<Widget>.generate(
-            _screens.length,
-            (i) => _activatedTabs.contains(i)
-                ? _screens[i]
-                : const SizedBox.shrink(),
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: IndexedStack(
+                  index: _selectedIndex,
+                  children: List<Widget>.generate(
+                    _screens.length,
+                    (i) => _activatedTabs.contains(i)
+                        ? _screens[i]
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SafeArea(
+                  top: false,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: MainScreen.bottomBarVisible,
+                    builder: (context, visible, child) => AnimatedSlide(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      offset: visible ? Offset.zero : const Offset(0, 1.35),
+                      child: child,
+                    ),
+                    child: LiquidGlassBottomBarWithOrb(
+                      selectedIndex: _selectedIndex,
+                      onItemSelected: _onItemTapped,
+                      onOrbPressed: () => GeminiChatButton.openChat(context),
+                      navTourKey: _navTourKey,
+                      orbTourKey: _geminiTourKey,
+                      items: [
+                        const LiquidGlassNavItem(
+                          label: 'الرئيسية',
+                          icon: Icons.home_outlined,
+                          selectedIcon: Icons.home,
+                        ),
+                        const LiquidGlassNavItem(
+                          label: 'المفضلة',
+                          icon: Icons.favorite_border,
+                          selectedIcon: Icons.favorite,
+                        ),
+                        const LiquidGlassNavItem(
+                          label: 'العروض',
+                          icon: Icons.local_offer_outlined,
+                          selectedIcon: Icons.local_offer,
+                        ),
+                        const LiquidGlassNavItem(
+                          label: 'الفئات',
+                          icon: Icons.grid_view_outlined,
+                          selectedIcon: Icons.grid_view,
+                        ),
+                        LiquidGlassNavItem(
+                          label: 'سوق',
+                          customIconBuilder: (_, __, color) => DealerIcon(
+                            size: 20,
+                            color: color,
+                          ),
+                        ),
+                        const LiquidGlassNavItem(
+                          label: 'الإعلانات',
+                          icon: Icons.campaign_outlined,
+                          selectedIcon: Icons.campaign,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-          floatingActionButton: Showcase(
-            key: _geminiTourKey,
-            title: 'مساعد سنهور الذكي',
-            description: 'اسأله عن أي محل أو عرض أو اطلب منه يفتحلك أي شاشة تلقائياً!',
-            child: const GeminiChatButton(),
-          ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-          bottomNavigationBar: ValueListenableBuilder<bool>(
-            valueListenable: MainScreen.bottomBarVisible,
-            builder: (context, visible, child) => AnimatedSlide(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              offset: visible ? Offset.zero : const Offset(0, 1.15),
-              child: child,
-            ),
-            child: Showcase(
-              key: _navTourKey,
-              title: 'التنقل السريع',
-              description: 'تنقّل بين الرئيسية والمفضلة والعروض والفئات وسوق سنهور والإعلانات.',
-              child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _onItemTapped,
-          backgroundColor: isDark ? const Color(0xFF23203A) : Colors.white,
-          indicatorColor: Colors.deepPurple.withValues(alpha: 0.15),
-          surfaceTintColor: Colors.transparent,
-          height: 62,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home, color: Colors.deepPurple),
-              label: 'الرئيسية',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite, color: Colors.deepPurple),
-              label: 'المفضلة',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.local_offer_outlined),
-              selectedIcon: Icon(Icons.local_offer, color: Colors.deepPurple),
-              label: 'العروض',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view, color: Colors.deepPurple),
-              label: 'الفئات',
-            ),
-            NavigationDestination(
-              icon: DealerIcon(
-                size: 22,
-                color: _selectedIndex == 4
-                    ? Colors.deepPurple
-                    : isDark
-                        ? Colors.grey[400]!
-                        : Colors.grey[600]!,
-              ),
-              selectedIcon: DealerIcon(size: 22, color: Colors.deepPurple),
-              label: 'سوق',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.campaign_outlined,
-                color: _selectedIndex == 5
-                    ? Colors.deepPurple
-                    : isDark
-                        ? Colors.grey[400]
-                        : Colors.grey[600],
-              ),
-              selectedIcon:
-                  const Icon(Icons.campaign, color: Colors.deepPurple),
-              label: 'الإعلانات',
-            ),
-          ],
-        ),
-      ),
-      ),
-      ),
       ),
     );
   }

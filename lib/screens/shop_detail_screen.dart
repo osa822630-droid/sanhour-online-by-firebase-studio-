@@ -19,6 +19,7 @@ import 'login_screen.dart';
 import '../services/analytics_service.dart';
 import '../services/stats_service.dart';
 import '../utils/constants.dart';
+import '../widgets/liquid_glass_widgets.dart';
 
 class ShopDetailScreen extends StatefulWidget {
   final Shop shop;
@@ -197,12 +198,10 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
     }
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: LiquidGlassActionPill(
         onPressed: _openReviewScreen,
-        backgroundColor: const Color(0xFF5E35B1),
-        icon: const Icon(Icons.rate_review, color: Colors.white),
-        label:
-            const Text('أضف تقييم', style: TextStyle(color: Colors.white)),
+        icon: Icons.rate_review,
+        label: 'أضف تقييم',
       ),
       body: NestedScrollView(
         physics: const BouncingScrollPhysics(
@@ -298,39 +297,54 @@ class _ShopDetailScreenState extends State<ShopDetailScreen>
       floating: false,
       pinned: true,
       backgroundColor: const Color(0xFF5E35B1),
+      leading: Padding(
+        padding: const EdgeInsets.all(6),
+        child: LiquidGlassCircleButton(
+          tooltip: 'رجوع',
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
       title: scrolled
           ? Text(widget.shop.name, style: const TextStyle(fontSize: 17))
           : null,
       actions: [
-        Consumer<FavoritesProvider>(builder: (ctx, fav, _) {
-          final isFav = fav.isFavorite('shop', widget.shop.id);
-          return IconButton(
-            icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
-                color: isFav ? Colors.red[300] : Colors.white),
-            onPressed: () {
-              final auth = ctx.read<AuthProvider>();
-              if (auth.isGuest) {
-                _showGuestDialog();
-                return;
-              }
-              fav.toggleFavorite(widget.shop);
-            },
-          );
-        }),
-        IconButton(
-          icon: const Icon(Icons.flag_outlined, color: Colors.white),
-          tooltip: 'الإبلاغ عن المحل',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ReportProblemScreen(
-                  initialTitle: 'بلاغ بخصوص محل: ${widget.shop.name}',
-                  initialType: 'شكوى',
-                ),
-              ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Consumer<FavoritesProvider>(builder: (ctx, fav, _) {
+            final isFav = fav.isFavorite('shop', widget.shop.id);
+            return LiquidGlassCircleButton(
+              tooltip: isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+              icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
+                  color: isFav ? Colors.red[300] : Colors.white, size: 20),
+              onPressed: () {
+                final auth = ctx.read<AuthProvider>();
+                if (auth.isGuest) {
+                  _showGuestDialog();
+                  return;
+                }
+                fav.toggleFavorite(widget.shop);
+              },
             );
-          },
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
+          child: LiquidGlassCircleButton(
+            tooltip: 'الإبلاغ عن المحل',
+            icon: const Icon(Icons.flag_outlined, color: Colors.white, size: 20),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ReportProblemScreen(
+                    initialTitle: 'بلاغ بخصوص محل: ${widget.shop.name}',
+                    initialType: 'شكوى',
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ],
       flexibleSpace: FlexibleSpaceBar(

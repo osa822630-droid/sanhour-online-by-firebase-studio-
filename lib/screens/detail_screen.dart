@@ -15,6 +15,7 @@ import 'shop_detail_screen.dart';
 import 'review_screen.dart';
 import 'login_screen.dart';
 import '../services/analytics_service.dart';
+import '../widgets/liquid_glass_widgets.dart';
 
 class DetailScreen extends StatefulWidget {
   final dynamic item;
@@ -131,40 +132,44 @@ class _DetailScreenState extends State<DetailScreen> {
                   pinned: true,
                   backgroundColor:
                       isDark ? const Color(0xFF1A1A2E) : Colors.white,
-                  leading: IconButton(
-                    icon: CircleAvatar(
-                      backgroundColor: isDark ? Colors.white12 : Colors.white,
-                      child: Icon(Icons.arrow_back,
-                          color: isDark ? Colors.white : Colors.black),
+                  leading: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: LiquidGlassCircleButton(
+                      tooltip: 'رجوع',
+                      icon: Icon(Icons.arrow_back,
+                          color: isDark ? Colors.white : Colors.black87,
+                          size: 20),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    onPressed: () => Navigator.pop(context),
                   ),
                   actions: [
-                    Consumer<FavoritesProvider>(
-                      builder: (ctx, fav, _) {
-                        final isFav = fav.isFavorite(
-                            isProduct ? 'product' : 'offer', id);
-                        return IconButton(
-                          icon: CircleAvatar(
-                            backgroundColor:
-                                isDark ? Colors.white12 : Colors.white,
-                            child: Icon(
+                    Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Consumer<FavoritesProvider>(
+                        builder: (ctx, fav, _) {
+                          final isFav = fav.isFavorite(
+                              isProduct ? 'product' : 'offer', id);
+                          return LiquidGlassCircleButton(
+                            tooltip:
+                                isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                            icon: Icon(
                               isFav ? Icons.favorite : Icons.favorite_border,
+                              size: 20,
                               color: isFav
                                   ? Colors.red
-                                  : (isDark ? Colors.white : Colors.black),
+                                  : (isDark ? Colors.white : Colors.black87),
                             ),
-                          ),
-                          onPressed: () {
-                            final auth = ctx.read<AuthProvider>();
-                            if (auth.isGuest) {
-                              _showLoginDialog(context);
-                              return;
-                            }
-                            fav.toggleFavorite(widget.item);
-                          },
-                        );
-                      },
+                            onPressed: () {
+                              final auth = ctx.read<AuthProvider>();
+                              if (auth.isGuest) {
+                                _showLoginDialog(context);
+                                return;
+                              }
+                              fav.toggleFavorite(widget.item);
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ],
                   flexibleSpace: FlexibleSpaceBar(
@@ -647,13 +652,11 @@ class _DetailScreenState extends State<DetailScreen> {
               ],
             ),
 
-            // ─── زرار التقييم ──────────────────────────────────────────────
+            // ─── زرار التقييم (Liquid Glass) ───────────────────────────────
             Positioned(
               bottom: 20,
               right: 20,
-              child: FloatingActionButton.extended(
-                backgroundColor: const Color(0xFF5E35B1),
-                foregroundColor: Colors.white,
+              child: LiquidGlassActionPill(
                 onPressed: () {
                   final auth = context.read<AuthProvider>();
                   if (auth.isGuest) {
@@ -671,8 +674,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                   ).then((_) => _loadItemReviews());
                 },
-                icon: const Icon(Icons.rate_review, size: 20),
-                label: const Text('أضف تقييم'),
+                icon: Icons.rate_review,
+                label: 'أضف تقييم',
               ),
             ),
           ],
